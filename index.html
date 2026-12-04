@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C++ Решатель</title>
+<style>
+
+  html[data-theme="dark"]{
+    --bg:#0a1120; --card:rgba(15,26,46,.72); --card2:rgba(8,15,30,.55); --line:#22314e; --line2:#30456b;
+    --text:#e4e9f4; --muted:#8793ad; --bad:#f08a8a; --ok:#4ade80; --dlg:#0f1a2e;
+    --a1:#3b82f6; --a2:#6366f1; --btn:#2563eb; --btn2:#1d4ed8; --on:#fff;
+    --code:rgba(5,10,22,.78); --codetxt:#d4d8e4; --out:#cfe3d4; --sel:#264f78aa; --caret:#fff;
+    --blob:.34; --grid:.16; --scrim:rgba(3,7,16,.75);
+    --k:#569cd6; --t:#4ec9b0; --s:#ce9178; --n:#b5cea8; --c:#6a9955; --p:#c586c0; --f:#dcdcaa;
+  }
+  html[data-theme="light"]{
+    --bg:#eef3fb; --card:rgba(255,255,255,.78); --card2:rgba(243,247,253,.85); --line:#d3ddee; --line2:#b9c9e2;
+    --text:#13203a; --muted:#566684; --bad:#c0392b; --ok:#15803d; --dlg:#ffffff;
+    --a1:#3b82f6; --a2:#8b5cf6; --btn:#2563eb; --btn2:#1d4ed8; --on:#fff;
+    --code:rgba(248,250,254,.9); --codetxt:#1c2640; --out:#166534; --sel:#b6d3ff; --caret:#13203a;
+    --blob:.3; --grid:.5; --scrim:rgba(19,32,58,.35);
+    --k:#0b5cc2; --t:#0f766e; --s:#a3472a; --n:#2f7d32; --c:#6b8e5a; --p:#9333ea; --f:#7a5a00;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;background:var(--bg);color:var(--text);font:15px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden;-webkit-font-smoothing:antialiased;transition:background .25s,color .25s}
+  /* фон */
+  .bg{position:fixed;inset:0;z-index:-1;overflow:hidden}
+  .bg::before{content:"";position:absolute;inset:0;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:44px 44px;opacity:var(--grid);mask-image:radial-gradient(ellipse at 50% 20%,#000 20%,transparent 75%);-webkit-mask-image:radial-gradient(ellipse at 50% 20%,#000 20%,transparent 75%)}
+  .blob{position:absolute;width:46vmax;height:46vmax;border-radius:50%;filter:blur(90px);opacity:var(--blob);animation:float 18s ease-in-out infinite alternate}
+  .b1{background:var(--a1);top:-18vmax;left:-12vmax}
+  .b2{background:var(--a2);bottom:-20vmax;right:-14vmax;animation-delay:-6s}
+  @keyframes float{to{transform:translate(8vmax,6vmax) scale(1.15)}}
+
+  .wrap{max-width:880px;margin:0 auto;padding:22px 20px 80px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+  .logo{font-weight:600;font-size:17px;display:flex;align-items:center;gap:10px}
+  .logo .mark{display:grid;place-items:center;height:28px;padding:0 8px;border-radius:5px;background:var(--btn);color:var(--on);font:600 13px ui-monospace,Menlo,monospace}
+  .right{display:flex;align-items:center;gap:12px}
+  .seg{display:flex;border:1px solid var(--line2);border-radius:6px;overflow:hidden;background:var(--card)}
+  .seg button{background:transparent;border:0;color:var(--muted);padding:5px 12px;font-size:13px}
+  .seg button:hover{color:var(--text)}
+  .seg button.on{background:var(--btn);color:var(--on)}
+  button{font:inherit;cursor:pointer}
+  .pill{background:var(--card);border:1px solid var(--line2);color:var(--text);padding:6px 14px;border-radius:6px;font-size:14px;backdrop-filter:blur(8px)}
+  .pill:hover{border-color:var(--a1)}
+
+  .hero{margin:40px 0 24px}
+  .hero h1{margin:0;font-size:clamp(26px,5vw,34px);line-height:1.2;letter-spacing:-.01em;font-weight:600}
+  .hero p{margin:8px 0 0;color:var(--muted);max-width:60ch}
+
+  .glass{position:relative;background:var(--card);border:1px solid var(--line);border-radius:8px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+  #task{display:block;width:100%;min-height:200px;padding:16px 18px;border:0;outline:none;background:transparent;color:var(--text);font:inherit;font-size:15.5px;resize:vertical;border-radius:8px}
+  .glass:focus-within{border-color:var(--a1)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0;align-items:center}
+  .chips span{color:var(--muted);font-size:13px}
+  .chip{background:transparent;border:1px solid var(--line2);color:var(--muted);padding:3px 11px;border-radius:5px;font-size:13px}
+  .chip:hover{color:var(--text);border-color:var(--a1);background:var(--card)}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px}
+  .hint{color:var(--muted);font-size:13px}
+  kbd{font:12px ui-monospace,Menlo,monospace;border:1px solid var(--line2);border-radius:4px;padding:1px 5px;background:var(--card)}
+  #solve{border:0;color:var(--on);font-weight:600;font-size:15px;padding:10px 24px;border-radius:6px;background:var(--btn);display:inline-flex;align-items:center;gap:8px}
+  #solve:hover{background:var(--btn2)}
+  #solve:disabled{cursor:progress;opacity:.75}
+  .error{display:none;margin-top:16px;padding:11px 14px;border-radius:6px;color:var(--bad);background:rgba(240,100,100,.08);border:1px solid rgba(240,100,100,.35);white-space:pre-wrap;font-size:14px}
+
+  section{margin-top:36px}
+  .win{overflow:hidden}
+  .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px 8px 14px;border-bottom:1px solid var(--line);background:var(--card2)}
+  .lights{display:flex;gap:7px;align-items:center}
+  .lights i{display:none}
+  .fname{color:var(--muted);font:13px ui-monospace,Menlo,monospace}
+  .tools{display:flex;gap:6px;flex-wrap:wrap}
+  .tool{background:transparent;border:1px solid var(--line2);color:var(--text);padding:5px 11px;border-radius:5px;font-size:13px}
+  .tool:hover{border-color:var(--a1);background:var(--card)}
+  .tool.go{background:var(--btn);border-color:var(--btn);color:var(--on);font-weight:600}
+  .tool.go:hover{background:var(--btn2);border-color:var(--btn2)}
+  .tool:disabled{opacity:.6;cursor:progress}
+  .ed{position:relative;background:var(--code)}
+  #hl,#editor{margin:0;padding:18px;font:14px/1.65 ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;tab-size:4;white-space:pre}
+  #hl{min-height:170px;max-height:520px;overflow:hidden;color:var(--codetxt);pointer-events:none}
+  #editor{position:absolute;inset:0;width:100%;height:100%;border:0;outline:none;resize:none;overflow:auto;background:transparent;color:transparent;caret-color:var(--caret);border-radius:0}
+  #editor::placeholder{color:var(--muted)}
+  #editor::selection{background:var(--sel);color:transparent}
+  #hl i{font-style:normal}
+  .k{color:var(--k)}.t{color:var(--t)}.s{color:var(--s)}.n{color:var(--n)}.c{color:var(--c);font-style:italic !important}.p{color:var(--p)}.f{color:var(--f)}
+  .term{border-top:1px solid var(--line);padding:14px 16px;background:var(--card2)}
+  .term label{display:block;color:var(--muted);font-size:12px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px}
+  #stdin{display:block;width:100%;min-height:62px;background:var(--code);border:1px solid var(--line);border-radius:6px;color:var(--text);padding:8px 11px;font:13.5px/1.5 ui-monospace,Menlo,Consolas,monospace;resize:vertical;outline:none}
+  #stdin:focus{border-color:var(--a1)}
+  #out{display:none;margin-top:14px;font:13.5px/1.55 ui-monospace,Menlo,Consolas,monospace}
+  #out .prompt{color:var(--muted)}
+  .oh{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:12px 0 4px}
+  .ob{margin:0;padding:10px 12px;background:var(--code);border:1px solid var(--line);border-radius:6px;white-space:pre-wrap;word-break:break-word;max-height:300px;overflow:auto;color:var(--out)}
+  .ob.bad{color:var(--bad)}
+  .ob.plain{color:var(--text)}
+
+  h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:0 0 10px}
+  #explain{padding:18px 22px}
+  #explain p{margin:0 0 12px}#explain ul,#explain ol{margin:0 0 12px;padding-left:22px}#explain li{margin-bottom:4px}
+  #explain code{background:var(--code);border:1px solid var(--line);padding:0 5px;border-radius:4px;font:.9em ui-monospace,Menlo,monospace;color:var(--text)}
+  #explain b{font-weight:600}
+
+  dialog{border:1px solid var(--line2);background:var(--dlg);color:var(--text);border-radius:10px;padding:24px;width:min(470px,92vw)}
+  dialog::backdrop{background:var(--scrim)}
+  dialog h3{margin:0 0 4px;font-size:18px;font-weight:600}
+  dialog label{display:block;font-size:13px;color:var(--muted);margin:16px 0 6px}
+  dialog input,dialog select{width:100%;font:inherit;color:var(--text);background:var(--code);border:1px solid var(--line);border-radius:6px;padding:9px 11px;outline:none}
+  dialog input:focus,dialog select:focus{border-color:var(--a1)}
+  dialog option{background:var(--dlg)}
+  .note{font-size:12.5px;color:var(--muted);margin:14px 0 0;line-height:1.5}
+  .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:22px}
+  a{color:var(--a1)}
+  .busy{color:var(--text);font-weight:600}
+  .dots::after{content:"";animation:dots 1.2s steps(1) infinite}
+  @keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+  #verify.vok{color:var(--ok)}
+  #verify.vbad{color:var(--bad)}
+  #verify .tool{margin-left:8px;padding:3px 10px}
+  .fbrow{display:flex;gap:8px;align-items:center;margin-top:8px}
+  .fbrow input{flex:1}
+  .fbrow a{font-size:12px;white-space:nowrap}
+  @media (max-width:560px){ .hint{display:none} .row{justify-content:flex-end} .fname{display:none} }
+  @media (prefers-reduced-motion:reduce){ *{animation:none !important} }
+</style>
+</head>
+<body>
+<div class="bg"><div class="blob b1"></div><div class="blob b2"></div></div>
+
+<div class="wrap">
+  <header>
+    <div class="logo"><span class="mark">C++</span>Решатель</div>
+    <div class="right">
+      <div class="seg" id="seg" role="group" aria-label="Тема оформления"><button data-t="dark">Тёмная</button><button data-t="light">Светлая</button></div>
+      <button class="pill" id="openSettings">Настройки</button>
+    </div>
+  </header>
+
+  <div class="hero">
+    <h1>Решение задач по программированию на C++</h1>
+    <p>Вставьте условие — получите код, объяснение на русском и возможность сразу запустить программу.</p>
+  </div>
+
+  <div class="glass"><textarea id="task" placeholder="Опиши задачу: что дано, что нужно найти, ограничения и примеры…"></textarea></div>
+  <div class="chips" id="chips"><span>Попробовать:</span></div>
+  <div class="row">
+    <span class="hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> — решить</span>
+    <button id="solve"><span id="solveLabel">Решить задачу</span></button>
+  </div>
+  <div class="error" id="error"></div>
+  <div class="hint" id="via" style="text-align:right;margin-top:10px"></div>
+  <div class="hint" id="verify" style="text-align:right;margin-top:4px;display:none"></div>
+
+  <section id="result">
+    <h2>Код и компилятор</h2>
+    <div class="glass win">
+      <div class="bar">
+        <div class="lights"><i></i><i></i><i></i><span class="fname">main.cpp</span></div>
+        <div class="tools">
+          <button class="tool" id="copy">Скопировать код</button>
+          <button class="tool" id="download">Скачать .cpp</button>
+          <button class="tool" id="clear">Очистить</button>
+          <button class="tool go" id="run">Запустить</button>
+        </div>
+      </div>
+      <div class="ed">
+        <pre id="hl" aria-hidden="true"></pre>
+        <textarea id="editor" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Код C++" placeholder="// здесь можно писать или вставлять код на C++"></textarea>
+      </div>
+      <div class="term">
+        <label for="stdin">Входные данные (stdin)</label>
+        <textarea id="stdin" spellcheck="false" placeholder="Необязательно — например, пример из условия"></textarea>
+        <div id="out"></div>
+      </div>
+    </div>
+
+    <div id="explainWrap" style="display:none;margin-top:34px">
+      <h2>Объяснение</h2>
+      <div class="glass" id="explain"></div>
+    </div>
+  </section>
+</div>
+
+<dialog id="settings">
+  <h3>Настройки</h3>
+  <label for="provider">Откуда брать решения</label>
+  <select id="provider"></select>
+  <label for="apiKey">API-ключ</label>
+  <input id="apiKey" type="password" placeholder="Нужен только для своих ключей" autocomplete="off">
+  <label for="model">Модель</label>
+  <input id="model">
+  <label for="baseUrl">Адрес API (OpenAI-совместимый)</label>
+  <input id="baseUrl">
+  <label>Резервные ключи (необязательно). Сайт опрашивает все сервисы одновременно и берёт самый быстрый ответ. Без ключей уже участвуют Pollinations, OVHcloud, Kilo, BlockRun, LLM7 и AI Horde; ключи добавляют новые.</label>
+  <div id="fbKeys"></div>
+  <p class="note" id="providerNote"></p>
+  <p class="note">Ключ хранится только в вашем браузере и уходит напрямую выбранному провайдеру.</p>
+  <div class="actions">
+    <button class="pill" id="cancelSettings">Отмена</button>
+    <button class="tool go" id="saveSettings" style="padding:9px 20px;border-radius:99px">Сохранить</button>
+  </div>
+</dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const store = {
+  get(){ try{ return JSON.parse(localStorage.getItem("cppSolverNeon")||"{}"); }catch(e){ return {}; } },
+  set(v){ try{ localStorage.setItem("cppSolverNeon", JSON.stringify(v)); }catch(e){} }
+};
+
+/* ---------- Провайдеры ---------- */
+const PROVIDERS = {
+  free:{name:"Бесплатно, без ключа (по умолчанию)",url:"https://text.pollinations.ai/openai",model:"openai",keyless:true,
+    note:"Работает сразу, без ключа и регистрации (сервис Pollinations.ai). Сайт опрашивает сразу много бесплатных сервисов одновременно (Pollinations, OVHcloud, Kilo, BlockRun, LLM7, AI Horde и те, для которых вы добавили ключи ниже) и берёт самый быстрый ответ. Если сервис упёрся в лимит, он сам повторяет попытки и может ответить позже остальных."},
+  gemini:{name:"Google Gemini (свой ключ)",url:"https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",model:"gemini-2.5-flash",
+    note:'Бесплатный ключ: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>'},
+  groq:{name:"Groq (свой ключ)",url:"https://api.groq.com/openai/v1/chat/completions",model:"openai/gpt-oss-120b",
+    note:'Бесплатный ключ: <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>'},
+  openrouter:{name:"OpenRouter (свой ключ)",url:"https://openrouter.ai/api/v1/chat/completions",model:"meta-llama/llama-3.3-70b-instruct:free",
+    note:'Ключ: <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">openrouter.ai/keys</a>. Бесплатные модели имеют суффикс «:free».'},
+  openai:{name:"OpenAI (свой ключ)",url:"https://api.openai.com/v1/chat/completions",model:"gpt-4o-mini",
+    note:'Ключ: <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">platform.openai.com/api-keys</a>'},
+  custom:{name:"Другой OpenAI-совместимый API",url:"",model:"",note:"Укажите адрес, модель и ключ вручную."}
+};
+let cfg = Object.assign({provider:"free",apiKey:"",model:PROVIDERS.free.model,baseUrl:PROVIDERS.free.url,theme:"dark"}, store.get());
+if(!PROVIDERS[cfg.provider]){ cfg.provider="free"; cfg.model=PROVIDERS.free.model; cfg.baseUrl=PROVIDERS.free.url; }
+cfg.fb=cfg.fb||{};
+
+/* ---------- Тема ---------- */
+function setTheme(t){
+  if(t!=="light") t="dark";
+  document.documentElement.dataset.theme=t; cfg.theme=t; store.set(cfg);
+  document.querySelectorAll("#seg button").forEach(d=>{ const on=d.dataset.t===t; d.classList.toggle("on",on); d.setAttribute("aria-pressed",on); });
+}
+document.querySelectorAll("#seg button").forEach(d=>d.onclick=()=>setTheme(d.dataset.t));
+setTheme(cfg.theme);
+
+/* ---------- Настройки ---------- */
+for(const [k,p] of Object.entries(PROVIDERS)) $("provider").add(new Option(p.name,k));
+function fillForm(){
+  $("provider").value=cfg.provider; $("apiKey").value=cfg.apiKey; $("model").value=cfg.model; $("baseUrl").value=cfg.baseUrl;
+  $("providerNote").innerHTML=PROVIDERS[cfg.provider].note;
+  document.querySelectorAll("#fbKeys input").forEach(i=>i.value=cfg.fb[i.dataset.fb]||"");
+}
+$("provider").onchange=()=>{ const p=PROVIDERS[$("provider").value]; $("model").value=p.model; $("baseUrl").value=p.url; $("providerNote").innerHTML=p.note; };
+$("openSettings").onclick=()=>{ fillForm(); $("settings").showModal(); };
+$("cancelSettings").onclick=()=>$("settings").close();
+$("saveSettings").onclick=()=>{
+  cfg=Object.assign(cfg,{provider:$("provider").value,apiKey:$("apiKey").value.trim(),model:$("model").value.trim(),baseUrl:$("baseUrl").value.trim()});
+  cfg.fb={}; document.querySelectorAll("#fbKeys input").forEach(i=>{ const v=i.value.trim(); if(v) cfg.fb[i.dataset.fb]=v; });
+  store.set(cfg); $("settings").close();
+};
+
+/* ---------- Подсветка C++ ---------- */
+const KW=new Set("alignas alignof auto break case catch class const consteval constexpr const_cast continue decltype default delete do dynamic_cast else enum explicit extern false final for friend goto if inline mutable namespace new noexcept nullptr operator override private protected public register reinterpret_cast requires return sizeof static static_assert static_cast struct switch template this throw true try typedef typename union using virtual volatile while".split(" "));
+const TYPES=new Set("void bool char short int long float double signed unsigned size_t int8_t int16_t int32_t int64_t uint8_t uint16_t uint32_t uint64_t string vector map unordered_map set unordered_set multiset multimap pair tuple array deque list queue stack priority_queue bitset optional string_view cin cout cerr endl ll".split(" "));
+const RULES=[["c",/\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)/y],["p",/#[^\n]*/y],["s",/"(?:\\.|[^"\\\n])*"?/y],["s",/'(?:\\.|[^'\\\n])*'?/y],["n",/\d[\w.']*/y],["id",/[A-Za-z_]\w*/y]];
+function highlight(src){
+  let i=0,out="";
+  while(i<src.length){
+    let cls=null,txt=null;
+    for(const [c,re] of RULES){ re.lastIndex=i; const m=re.exec(src); if(m){ cls=c; txt=m[0]; break; } }
+    if(txt===null){ out+=esc(src[i]); i++; continue; }
+    if(cls==="id") cls=KW.has(txt)?"k":TYPES.has(txt)?"t":/^\s*\(/.test(src.substr(i+txt.length,40))?"f":"";
+    out+=cls?`<i class="${cls}">${esc(txt)}</i>`:esc(txt);
+    i+=txt.length;
+  }
+  return out;
+}
+
+/* ---------- Редактор ---------- */
+function renderCode(){ $("hl").innerHTML=highlight($("editor").value)+"\n"; syncScroll(); }
+function syncScroll(){ $("hl").scrollTop=$("editor").scrollTop; $("hl").scrollLeft=$("editor").scrollLeft; }
+$("editor").addEventListener("input",renderCode);
+$("editor").addEventListener("scroll",syncScroll);
+$("editor").addEventListener("keydown",e=>{
+  if(e.key==="Tab"){ e.preventDefault(); const t=e.target; t.setRangeText("    ",t.selectionStart,t.selectionEnd,"end"); renderCode(); }
+  if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){ e.preventDefault(); runCode(); }
+});
+$("clear").onclick=()=>{ $("editor").value=""; renderCode(); $("out").style.display="none"; $("verify").style.display="none"; verifyToken++; };
+$("copy").onclick=async()=>{
+  const text=$("editor").value;
+  try{ await navigator.clipboard.writeText(text); }
+  catch(e){ const ta=document.createElement("textarea"); ta.value=text; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); }
+  $("copy").textContent="Скопировано ✓"; setTimeout(()=>$("copy").textContent="Скопировать код",1500);
+};
+$("download").onclick=()=>{
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([$("editor").value],{type:"text/x-c++src"}));
+  a.download="main.cpp"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+
+/* ---------- Примеры ---------- */
+const EXAMPLES=[
+  ["Сумма двух чисел","Даны два целых числа a и b (|a|, |b| ≤ 10^9). Выведите их сумму.\n\nВвод: два числа через пробел.\nВывод: одно число.\n\nПример: 3 5 → 8"],
+  ["Фибоначчи","Дано n (1 ≤ n ≤ 90). Выведите n-е число Фибоначчи (F1 = F2 = 1)."],
+  ["Простые числа","Дано N (2 ≤ N ≤ 10^6). Выведите количество простых чисел от 1 до N, используя решето Эратосфена."],
+  ["Палиндром","Дана строка из латинских букв (до 10^5 символов). Выведите YES, если она читается одинаково слева направо и справа налево, иначе NO."],
+  ["Сортировка","Дано n (1 ≤ n ≤ 10^5) и n целых чисел. Выведите их в порядке неубывания."]
+];
+for(const [name,text] of EXAMPLES){
+  const b=document.createElement("button"); b.className="chip"; b.textContent=name;
+  b.onclick=()=>{ $("task").value=text; $("task").focus(); };
+  $("chips").appendChild(b);
+}
+
+/* ---------- Объяснение (мини-markdown) ---------- */
+function inline(s){ return esc(s).replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>"); }
+function renderMd(text){
+  const lines=text.trim().split("\n"); let html="",list=null,para=[];
+  const flushP=()=>{ if(para.length){ html+=`<p>${inline(para.join(" "))}</p>`; para=[]; } };
+  const flushL=()=>{ if(list){ html+=`</${list}>`; list=null; } };
+  for(const raw of lines){
+    const l=raw.trim(), ul=l.match(/^[-*•]\s+(.*)/), ol=l.match(/^\d+[.)]\s+(.*)/);
+    if(!l){ flushP(); flushL(); }
+    else if(ul||ol){ flushP(); const t=ul?"ul":"ol"; if(list!==t){ flushL(); html+=`<${t}>`; list=t; } html+=`<li>${inline((ul||ol)[1])}</li>`; }
+    else if(/^#{1,6}\s/.test(l)){ flushP(); flushL(); html+=`<p><b>${inline(l.replace(/^#+\s*/,""))}</b></p>`; }
+    else { flushL(); para.push(l); }
+  }
+  flushP(); flushL(); return html;
+}
+
+/* ---------- Нейросеть ---------- */
+const SYSTEM=`Ты — опытный разработчик на C++ и преподаватель. Пользователь присылает условие задачи по программированию.
+Ответь строго в таком формате:
+1) Сначала одно полное решение на C++17 в одном блоке \`\`\`cpp ... \`\`\` — компилируемое, с нужными #include, с краткими комментариями в коде, читает ввод из stdin и пишет в stdout, если в условии не сказано иное.
+2) После блока — краткое понятное объяснение на русском языке (идея решения, шаги, сложность по времени и памяти) в 4–8 пунктах или коротких абзацах.
+Не добавляй ничего лишнего до кода.`;
+
+/* ---------- Резервные сервисы ---------- */
+/* Без ключа: перебираются автоматически. Недоступные (нет CORS, сменился адрес) помечаются и пропускаются. */
+const KEYLESS=[
+  {id:"pol",name:"Pollinations",url:"https://text.pollinations.ai/openai",models:["openai","mistral","qwen-coder"]},
+  {id:"ovh",name:"OVHcloud",url:"https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions",models:["gpt-oss-120b","Meta-Llama-3_3-70B-Instruct","gpt-oss-20b"]},
+  {id:"kilo",name:"Kilo",url:"https://ai-gateway.kilo.ai/api/v1/chat/completions",models:["kilo-auto/free","nvidia/nemotron-3.5-lightning:free"]},
+  {id:"kilo2",name:"Kilo (2)",url:"https://api.kilo.ai/api/gateway/chat/completions",models:["kilo-auto/free"]},
+  {id:"blockrun",name:"BlockRun",url:"https://blockrun.ai/api/v1/chat/completions",models:["nvidia/gpt-oss-120b","nvidia/mistral-nemotron"]},
+  {id:"llm7",name:"LLM7",url:"https://api.llm7.io/v1/chat/completions",key:"unused",models:["gpt-4.1-nano-2025-04-14"]},
+  {id:"horde",name:"AI Horde",url:"https://oai.aihorde.net/v1/chat/completions",key:"0000000000",models:["auto"],timeout:90000}
+];
+/* Со своим бесплатным ключом (регистрация без карты) */
+const KEYED=[
+  {id:"gemini",name:"Google Gemini",url:"https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",models:["gemini-2.5-flash","gemini-2.5-flash-lite"],link:"https://aistudio.google.com/apikey"},
+  {id:"groq",name:"Groq",url:"https://api.groq.com/openai/v1/chat/completions",models:["openai/gpt-oss-120b","openai/gpt-oss-20b"],link:"https://console.groq.com/keys"},
+  {id:"cerebras",name:"Cerebras",url:"https://api.cerebras.ai/v1/chat/completions",models:["gpt-oss-120b","llama-3.3-70b"],link:"https://cloud.cerebras.ai/"},
+  {id:"openrouter",name:"OpenRouter",url:"https://openrouter.ai/api/v1/chat/completions",models:["openai/gpt-oss-120b:free","qwen/qwen3-coder:free","meta-llama/llama-3.3-70b-instruct:free","google/gemma-3-27b-it:free"],link:"https://openrouter.ai/keys"},
+  {id:"sambanova",name:"SambaNova",url:"https://api.sambanova.ai/v1/chat/completions",models:["DeepSeek-V3.1","Meta-Llama-3.3-70B-Instruct"],link:"https://cloud.sambanova.ai/apis"},
+  {id:"mistral",name:"Mistral",url:"https://api.mistral.ai/v1/chat/completions",models:["codestral-latest","mistral-small-latest"],link:"https://console.mistral.ai/api-keys"},
+  {id:"cohere",name:"Cohere",url:"https://api.cohere.ai/compatibility/v1/chat/completions",models:["command-a-03-2025"],link:"https://dashboard.cohere.com/api-keys"},
+  {id:"github",name:"GitHub Models",url:"https://models.github.ai/inference/chat/completions",models:["openai/gpt-4.1-mini","openai/gpt-4.1"],link:"https://github.com/settings/tokens"},
+  {id:"nvidia",name:"NVIDIA NIM",url:"https://integrate.api.nvidia.com/v1/chat/completions",models:["openai/gpt-oss-120b","meta/llama-3.3-70b-instruct"],link:"https://build.nvidia.com/settings/api-keys"},
+  {id:"hf",name:"Hugging Face",url:"https://router.huggingface.co/v1/chat/completions",models:["openai/gpt-oss-120b","Qwen/Qwen2.5-Coder-32B-Instruct"],link:"https://huggingface.co/settings/tokens"},
+  {id:"siliconflow",name:"SiliconFlow",url:"https://api.siliconflow.com/v1/chat/completions",models:["Qwen/Qwen3-8B","THUDM/GLM-4-9B-0414"],link:"https://cloud.siliconflow.com/account/ak"},
+  {id:"zai",name:"Z.AI (GLM)",url:"https://api.z.ai/api/paas/v4/chat/completions",models:["glm-4.5-flash"],link:"https://z.ai/manage-apikey/apikey-list"},
+  {id:"fireworks",name:"Fireworks",url:"https://api.fireworks.ai/inference/v1/chat/completions",models:["accounts/fireworks/models/gpt-oss-120b"],link:"https://fireworks.ai/account/api-keys"}
+];
+const fbBox=$("fbKeys");
+for(const k of KEYED){
+  const row=document.createElement("div"); row.className="fbrow";
+  const inp=document.createElement("input"); inp.type="password"; inp.autocomplete="off"; inp.dataset.fb=k.id; inp.placeholder=k.name+" — ключ";
+  const a=document.createElement("a"); a.href=k.link; a.target="_blank"; a.rel="noopener"; a.textContent="получить";
+  row.append(inp,a); fbBox.appendChild(row);
+}
+
+/* ---------- Параллельная гонка источников (бесплатный режим) ---------- */
+const dead={}; // id -> не работает из браузера (нет CORS, неверный адрес, модель или ключ)
+const sleep=(ms,sig)=>new Promise(res=>{ const t=setTimeout(res,ms); if(sig) sig.addEventListener("abort",()=>{ clearTimeout(t); res(); },{once:true}); });
+async function callOpenAI(url,key,model,task,{timeout=60000,signal}={}){
+  const headers={"Content-Type":"application/json"}; if(key) headers.Authorization="Bearer "+key;
+  const ctl=new AbortController(), onAbort=()=>ctl.abort();
+  if(signal){ if(signal.aborted) ctl.abort(); else signal.addEventListener("abort",onAbort,{once:true}); }
+  const timer=setTimeout(()=>ctl.abort(),timeout);
+  try{
+    const res=await fetch(url,{method:"POST",headers,signal:ctl.signal,body:JSON.stringify({model,temperature:0.2,messages:[{role:"system",content:SYSTEM},{role:"user",content:task}]})});
+    const raw=await res.text(); let data; try{ data=JSON.parse(raw); }catch(e){}
+    if(!res.ok){
+      const err=new Error(`${res.status}: ${(data&&(data.error?.message||data[0]?.error?.message||(typeof data.error==="string"?data.error:"")||data.message))||raw.slice(0,140)}`);
+      err.status=res.status;
+      const ra=parseFloat(res.headers.get("retry-after")); if(ra>0) err.retryAfter=ra*1000;
+      throw err;
+    }
+    let out=data?.choices?.[0]?.message?.content;
+    if(typeof out==="string") out=out.replace(/<think>[\s\S]*?<\/think>/gi,"").trim();
+    if(!out) throw new Error("пустой ответ");
+    return out;
+  }finally{ clearTimeout(timer); if(signal) signal.removeEventListener("abort",onAbort); }
+}
+const modelCache={};
+async function resolveModel(step,signal){ // для сервисов со списком моделей, который меняется (AI Horde)
+  if(modelCache[step.url]) return modelCache[step.url];
+  const r=await fetch(step.url.replace(/\/chat\/completions$/,"/models"),{signal});
+  const d=await r.json(); const id=d?.data?.[0]?.id||d?.[0]?.id;
+  if(!id) throw new Error("нет доступных моделей");
+  return modelCache[step.url]=id;
+}
+function buildSteps(){
+  const steps=[];
+  for(const v of KEYLESS) for(const m of v.models)
+    steps.push({id:v.id+":"+m,label:v.name+" · "+m,url:v.url,key:v.key||"",model:m,timeout:v.timeout||40000});
+  for(const v of KEYED) if(cfg.fb[v.id]) for(const m of v.models)
+    steps.push({id:v.id+":"+m,label:v.name+" · "+m+" (ваш ключ)",url:v.url,key:cfg.fb[v.id],model:m,timeout:45000});
+  return steps;
+}
+/* Быстрая проверка ответа без сети (доли миллисекунды): полный блок кода, есть main, скобки сбалансированы. */
+function extractCode(t){ const m=t.match(/```(?:cpp|c\+\+|cc|c)?\s*\n([\s\S]*?)```/i); return m?m[1].trim():null; }
+function balanced(code){
+  const c=code.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/g,"");
+  const d=(a,b)=>(c.split(a).length-1)-(c.split(b).length-1);
+  return d("{","}")===0&&d("(",")")===0&&d("[","]")===0;
+}
+function looksValid(t){ const code=extractCode(t); return !!code&&code.length>30&&/\bmain\s*\(/.test(code)&&balanced(code); }
+
+/* Все источники стартуют одновременно. Первый нормальный ответ побеждает, остальные отменяются.
+   Источник, упёршийся в лимит или временно упавший, сам повторяет попытки и может ответить позже остальных. */
+function askFreeChain(task){
+  let steps=buildSteps();
+  if(steps.length&&steps.every(s=>dead[s.id])) for(const k in dead) delete dead[k];
+  steps=steps.filter(s=>!dead[s.id]);
+  const DEADLINE=120000, t0=Date.now(), master=new AbortController(), errors={};
+  let active=steps.length, checking=0, finished=false, weak=null, failedBest=null, compilersDown=false, globalTimer;
+  return new Promise((resolve,reject)=>{
+    const status=()=>{ if(!finished) $("solveLabel").textContent=`Опрашиваю параллельно: ${active} из ${steps.length}…`+(checking?` · проверяю код: ${checking}`:""); };
+    const stop=()=>{ finished=true; clearTimeout(globalTimer); master.abort(); };
+    const win=(out,s,res)=>{ stop(); lastCheck={out,res:res||null}; $("via").textContent=`Ответил: ${s.label} · ${((Date.now()-t0)/1000).toFixed(1)} с`+(res?" · код проверен":""); resolve(out); };
+    const end=()=>{
+      if(finished) return; stop();
+      if(failedBest){ lastCheck={out:failedBest.out,res:failedBest.res}; $("via").textContent=`Ответил: ${failedBest.s.label}`; return resolve(failedBest.out); }
+      if(weak){ lastCheck=null; $("via").textContent=`Ответил: ${weak.s.label}`; return resolve(weak.out); }
+      const lines=Object.entries(errors).map(([k,v])=>`• ${k}: ${v}`);
+      reject(new Error("Сейчас все источники недоступны или исчерпали лимит:\n"+lines.slice(0,12).join("\n")+(lines.length>12?`\n…и ещё ${lines.length-12}`:"")+"\n\nПопробуйте через минуту или добавьте бесплатные ключи (Gemini, Groq, Cerebras и другие) в настройках."));
+    };
+    if(!steps.length) return end();
+    globalTimer=setTimeout(end,DEADLINE+5000);
+    status();
+    const worker=async s=>{
+      let n=0, net=0;
+      while(!finished && Date.now()-t0<DEADLINE){
+        try{
+          const model=s.model==="auto"?await resolveModel(s,master.signal):s.model;
+          const out=await callOpenAI(s.url,s.key,model,task,{timeout:s.timeout,signal:master.signal});
+          if(finished) return;
+          if(looksValid(out)){
+            if(compilersDown) return win(out,s,null);
+            checking++; status();
+            const res=await tryCompile(extractCode(out),master.signal);
+            checking--; if(finished) return; status();
+            if(res===null){ compilersDown=true; return win(out,s,null); } // компиляторы недоступны — берём без проверки
+            if(res.compiled) return win(out,s,res);
+            if(!failedBest){ failedBest={out,s,res}; setTimeout(()=>{ if(!finished) end(); },8000); } // не ждём медленных больше 8 с: ошибку исправим сразу
+            errors[s.label]="код не компилируется"; break;
+          }
+          weak=weak||{out,s}; errors[s.label]="неполный ответ (нет полного кода)"; break;
+        }catch(e){
+          if(finished) return;
+          const msg=String(e.message||e);
+          if(e.status&&[400,401,403,404,422].includes(e.status)){ dead[s.id]=1; errors[s.label]=msg.slice(0,100); break; }
+          if(e instanceof TypeError&&++net>=2){ dead[s.id]=1; errors[s.label]="нет доступа из браузера"; break; }
+          errors[s.label]=e.name==="AbortError"?"таймаут":msg.slice(0,100);
+          if(++n>=8) break;
+          // лимит или сбой: ждём и пробуем снова, вдруг источник уже восстановился
+          await sleep((e.retryAfter||Math.min(2000*2**(n-1),15000))*(0.8+Math.random()*0.4),master.signal);
+        }
+      }
+      active--; status();
+      if(active===0) end();
+    };
+    steps.forEach(worker);
+  });
+}
+
+let lastCheck=null; // {out,res}: результат компиляции последнего ответа гонки
+const compQueue=[]; let compSlots=3;
+async function withSlot(fn){ // не больше 3 одновременных проверок, чтобы не перегружать компиляторы
+  while(compSlots<=0) await new Promise(r=>compQueue.push(r));
+  compSlots--;
+  try{ return await fn(); } finally{ compSlots++; const n=compQueue.shift(); if(n) n(); }
+}
+async function tryCompile(code,outer,limit=15000){ // результат или null, если проверить не удалось
+  const ctl=new AbortController(), t=setTimeout(()=>ctl.abort(),limit);
+  if(outer){ if(outer.aborted) ctl.abort(); else outer.addEventListener("abort",()=>ctl.abort(),{once:true}); }
+  try{ return await raceCompilers(code,"",ctl.signal); }catch(e){ return null; } finally{ clearTimeout(t); }
+}
+async function getCheck(content){ // {code,res}; res=null — не проверено
+  const code=extractCode(content);
+  if(!code) return {code:null,res:null};
+  if(lastCheck&&lastCheck.out===content) return {code,res:lastCheck.res};
+  return {code,res:await tryCompile(code)};
+}
+const fixPrompt=(task,code,cerr)=>"Условие задачи:\n"+task+"\n\nМой код на C++:\n```cpp\n"+code+"\n```\n\nКомпилятор g++ -std=c++17 выдал ошибки:\n"+cerr.slice(0,1500)+"\n\nИсправь код. Верни полное исправленное решение в том же формате: один блок ```cpp и краткое объяснение на русском.";
+async function answerWithCheck(task){
+  lastCheck=null;
+  let content=await askModel(task), chk=await getCheck(content);
+  for(let i=0;i<2&&chk.res&&!chk.res.compiled;i++){ // нашли ошибку компиляции — исправляем до показа
+    $("solveLabel").textContent=`Нашёл ошибку компиляции, исправляю (${i+1}/2)…`;
+    try{
+      lastCheck=null;
+      const fixed=await askModel(fixPrompt(task,chk.code,chk.res.compilerText));
+      if(!fixed) break;
+      content=fixed; chk=await getCheck(fixed);
+    }catch(e){ break; }
+  }
+  return {content,chk};
+}
+function setBadge(chk,task){
+  const box=$("verify"); verifyToken++;
+  if(!chk||!chk.code){ box.style.display="none"; return; }
+  box.style.display="block";
+  if(!chk.res){ box.className="hint"; box.textContent="Проверить компиляцию не удалось — сервисы компиляторов недоступны"; return; }
+  if(chk.res.compiled){ box.className="hint vok"; box.textContent="✓ Код проверен: успешно компилируется"; return; }
+  const cerr=chk.res.compilerText||"";
+  const line=(cerr.split("\n").find(l=>/error/i.test(l))||cerr.split("\n")[0]||"").replace(/^.*?main\.cpp:/,"").slice(0,140);
+  box.className="hint vbad"; box.innerHTML="✗ Не компилируется: "+esc(line)+' <button class="tool" id="fixBtn">Исправить ещё раз</button>';
+  $("fixBtn").onclick=()=>fixCode(chk.code,cerr);
+}
+
+async function askModel(task){
+  const needsKey=!PROVIDERS[cfg.provider].keyless && cfg.provider!=="custom" ? true : cfg.provider==="custom";
+  let content;
+    if(cfg.provider==="free") content=await askFreeChain(task);
+    else{
+      if(!cfg.baseUrl) throw new Error("Не указан адрес API.");
+      const headers={"Content-Type":"application/json"};
+      if(needsKey&&cfg.apiKey) headers.Authorization="Bearer "+cfg.apiKey;
+      const res=await fetch(cfg.baseUrl,{method:"POST",headers,body:JSON.stringify({model:cfg.model,temperature:0.2,messages:[{role:"system",content:SYSTEM},{role:"user",content:task}]})});
+      const raw=await res.text(); let data; try{ data=JSON.parse(raw); }catch(e){}
+      if(!res.ok){ const msg=(data&&(data.error?.message||data[0]?.error?.message))||raw.slice(0,300); throw new Error(`Ошибка API (${res.status}): ${msg}`); }
+      content=data?.choices?.[0]?.message?.content;
+    }
+  return content;
+}
+
+/* ---------- Проверка компиляции в фоне (ответ показывается сразу, без ожидания) ---------- */
+let verifyToken=0;
+async function fixCode(code,cerr){
+  const task=$("task").value.trim(); $("error").style.display="none"; $("verify").style.display="none"; setLoading(true);
+  try{
+    lastCheck=null;
+    const content=await askModel(fixPrompt(task,code,cerr));
+    if(!content) throw new Error("Пустой ответ от модели.");
+    const chk=await getCheck(content);
+    show(content,chk);
+  }catch(e){ showError(e instanceof TypeError ? "Не удалось связаться с API." : e.message); }
+  finally{ setLoading(false); }
+}
+
+async function solve(){
+  const task=$("task").value.trim(); $("error").style.display="none"; $("via").textContent=""; $("verify").style.display="none"; verifyToken++;
+  if(!task) return showError("Введите условие задачи.");
+  const needsKey=!PROVIDERS[cfg.provider].keyless && cfg.provider!=="custom" ? true : cfg.provider==="custom";
+  if(needsKey&&!cfg.apiKey){ showError("Для этого источника нужен API-ключ — добавьте его в настройках или выберите бесплатный режим."); return $("openSettings").click(); }
+  setLoading(true);
+  try{
+    const r=await answerWithCheck(task);
+    if(!r.content) throw new Error("Пустой ответ от модели. Попробуйте ещё раз или смените модель.");
+    show(r.content,r.chk);
+  }catch(e){
+    showError(e instanceof TypeError ? "Не удалось связаться с API. Проверьте интернет, адрес API и ключ." : e.message);
+  }finally{ setLoading(false); }
+}
+function show(content,chk){
+  const m=content.match(/```(?:cpp|c\+\+|cc|c)?\s*\n([\s\S]*?)```/i);
+  const code=m?m[1].replace(/\s+$/,""):content.trim();
+  const rest=m?(content.slice(0,m.index)+content.slice(m.index+m[0].length)).trim():"";
+  $("editor").value=code; renderCode(); $("out").style.display="none";
+  $("explain").innerHTML=rest?renderMd(rest):"<p>Объяснение не получено.</p>";
+  $("explainWrap").style.display="block";
+  setBadge(chk);
+  $("result").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function showError(t){ const e=$("error"); e.textContent=t; e.style.display="block"; }
+function setLoading(v){ $("solve").disabled=v; $("solve").classList.toggle("loading",v); $("solveLabel").textContent=v?"Решаю…":"Решить задачу"; }
+$("solve").onclick=solve;
+$("task").addEventListener("keydown",e=>{ if((e.ctrlKey||e.metaKey)&&e.key==="Enter") solve(); });
+
+/* ---------- Компилятор (Wandbox, GCC) ---------- */
+const ob=(t,x,c)=>`<div class="oh">${t}</div><pre class="ob ${c||""}">${esc(x)}</pre>`;
+
+/* Несколько сервисов компиляции одновременно: отвечает самый быстрый, остальные отменяются. */
+async function tjson(url,opts,timeout,signal){
+  const ctl=new AbortController(), on=()=>ctl.abort();
+  if(signal){ if(signal.aborted) ctl.abort(); else signal.addEventListener("abort",on,{once:true}); }
+  const t=setTimeout(()=>ctl.abort(),timeout);
+  try{
+    const res=await fetch(url,{...opts,signal:ctl.signal});
+    const raw=await res.text(); let data; try{ data=JSON.parse(raw); }catch(e){}
+    return {ok:res.ok,status:res.status,data,raw};
+  }finally{ clearTimeout(t); if(signal) signal.removeEventListener("abort",on); }
+}
+const stripAnsi=t=>String(t||"").replace(/\x1b\[[0-9;]*m/g,"");
+async function wandboxRun(code,stdin,sig,asJson){
+  const r=await tjson("https://wandbox.org/api/compile.json",{method:"POST",
+    headers:{"Content-Type":asJson?"application/json":"text/plain;charset=UTF-8"}, // text/plain не вызывает предварительный CORS-запрос
+    body:JSON.stringify({code,compiler:"gcc-head",stdin,"compiler-option-raw":"-std=c++17\n-O2",save:false})},30000,sig);
+  if(!r.ok) throw new Error("ошибка сервиса "+r.status);
+  const d=r.data; if(!d) throw new Error("непонятный ответ");
+  const cerr=(d.compiler_error||"").trim();
+  const failed=!!cerr && d.program_message===undefined && d.program_output===undefined;
+  return {compiled:!failed,compilerText:cerr,stdout:d.program_output||"",stderr:(d.program_error||"").trim(),status:String(d.status??"0")};
+}
+let gbId=null;
+async function godboltCompilerId(sig){
+  if(gbId) return gbId;
+  const r=await tjson("https://godbolt.org/api/compilers/c++?fields=id,name",{headers:{Accept:"application/json"}},15000,sig);
+  let best=null,bv=0;
+  if(Array.isArray(r.data)) for(const c of r.data){
+    const m=/^x86-64 gcc (\d+)\.(\d+)(?:\.(\d+))?$/.exec(c.name||"");
+    if(m){ const v=+m[1]*10000+ +m[2]*100+(+m[3]||0); if(v>bv){ bv=v; best=c.id; } }
+  }
+  return gbId=best||"g142";
+}
+async function godboltRun(code,stdin,sig){
+  const id=await godboltCompilerId(sig);
+  const r=await tjson("https://godbolt.org/api/compiler/"+encodeURIComponent(id)+"/compile",{method:"POST",
+    headers:{"Content-Type":"application/json",Accept:"application/json"},
+    body:JSON.stringify({source:code,lang:"c++",options:{userArguments:"-std=c++17 -O2",executeParameters:{args:[],stdin},compilerOptions:{executorRequest:true},filters:{execute:true}}})},30000,sig);
+  if(!r.ok) throw new Error("ошибка сервиса "+r.status);
+  const d=r.data; if(!d) throw new Error("непонятный ответ");
+  const txt=a=>stripAnsi(Array.isArray(a)?a.map(x=>x.text).join("\n"):a).trim();
+  const b=d.buildResult;
+  if(b){
+    const ctext=(txt(b.stderr)+"\n"+txt(b.stdout)).trim();
+    if(b.code!==0) return {compiled:false,compilerText:ctext,stdout:"",stderr:"",status:"1"};
+    return {compiled:true,compilerText:ctext,stdout:txt(d.stdout),stderr:txt(d.stderr),status:String(d.code??0)};
+  }
+  if(d.didExecute===false) return {compiled:false,compilerText:(txt(d.stderr)+"\n"+txt(d.stdout)).trim(),stdout:"",stderr:"",status:"1"};
+  return {compiled:true,compilerText:"",stdout:txt(d.stdout),stderr:txt(d.stderr),status:String(d.code??0)};
+}
+const COMPILERS=[
+  {name:"Wandbox",run:(c,i,g)=>wandboxRun(c,i,g,true)},
+  {name:"Wandbox (запасной канал)",run:(c,i,g)=>wandboxRun(c,i,g,false)},
+  {name:"Compiler Explorer",run:godboltRun}
+];
+function describeErr(e){
+  if(e instanceof TypeError) return "нет доступа из браузера (блокировка провайдером, VPN, расширение или CORS)";
+  if(e&&e.name==="AbortError") return "таймаут";
+  return String(e&&e.message||e).slice(0,120);
+}
+function raceCompilers(code,stdin,outer){
+  return new Promise((resolve,reject)=>{
+    const ctl=new AbortController(), fails={}, t0=Date.now(); let left=COMPILERS.length, done=false;
+    if(outer){ if(outer.aborted) ctl.abort(); else outer.addEventListener("abort",()=>ctl.abort(),{once:true}); }
+    for(const c of COMPILERS){
+      Promise.resolve().then(()=>c.run(code,stdin,ctl.signal)).then(r=>{
+        if(done) return; done=true; ctl.abort();
+        r.backend=c.name; r.sec=((Date.now()-t0)/1000).toFixed(1); resolve(r);
+      }).catch(e=>{
+        if(done) return; fails[c.name]=describeErr(e);
+        if(--left===0){ done=true; const err=new Error(Object.entries(fails).map(([k,v])=>`• ${k}: ${v}`).join("\n")); err.allFailed=true; reject(err); }
+      });
+    }
+  });
+}
+async function runCode(){
+  const code=$("editor").value; if(!code.trim()) return;
+  const btn=$("run"), out=$("out"), t0=Date.now();
+  btn.disabled=true; btn.textContent="Обрабатывается…";
+  out.style.display="block";
+  const busy=()=>{ out.innerHTML=`<div class="busy">Обрабатывается<span class="dots"></span></div><div class="hint">Компилирую и запускаю на нескольких сервисах, отвечает самый быстрый · прошло ${Math.floor((Date.now()-t0)/1000)} с</div>`; };
+  busy(); const tick=setInterval(busy,1000);
+  try{
+    const r=await raceCompilers(code,$("stdin").value);
+    let html=`<span class="prompt">$</span> g++ -std=c++17 -O2 main.cpp && ./a.out`;
+    if(r.compilerText) html+=ob(r.compiled?"Предупреждения":"Ошибки компиляции",r.compilerText,r.compiled?"plain":"bad");
+    if(r.compiled){
+      html+=ob("Вывод программы",r.stdout?r.stdout:"(пусто)");
+      if(r.stderr) html+=ob("stderr",r.stderr,"bad");
+      html+=ob("Код возврата",r.status,r.status==="0"?"plain":"bad");
+    }
+    html+=`<div class="hint" style="margin-top:10px">Выполнил: ${esc(r.backend)} · ${r.sec} с</div>`;
+    out.innerHTML=html;
+  }catch(e){
+    out.innerHTML=ob("Не удалось выполнить код",e.allFailed?"Ни один сервис компиляции не ответил:\n"+e.message+"\n\nПроверьте интернет, отключите VPN или блокировщики рекламы для этой страницы и попробуйте ещё раз.":e.message,"bad");
+  }finally{ clearInterval(tick); btn.disabled=false; btn.textContent="Запустить"; }
+}
+$("run").onclick=runCode;
+
+renderCode();
+</script>
+</body>
+</html>
